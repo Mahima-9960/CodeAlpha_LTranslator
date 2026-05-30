@@ -8,6 +8,8 @@ async function translateText() {
 
     let outputBox = document.getElementById("outputText");
 
+    let translateBtn = document.querySelector(".translate-btn");
+
     if(inputText === "") {
 
         alert("Please enter text");
@@ -15,13 +17,28 @@ async function translateText() {
         return;
     }
 
+    if(sourceLang === targetLang) {
+
+        alert("Source and target languages must be different");
+
+        return;
+    }
+
     outputBox.value = "Translating...";
+
+    translateBtn.disabled = true;
+
+    translateBtn.style.opacity = "0.6";
 
     try {
 
         const response = await fetch(
             `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(inputText)}`
         );
+
+        if(!response.ok) {
+            throw new Error("Network response was not ok");
+        }
 
         const data = await response.json();
 
@@ -31,9 +48,17 @@ async function translateText() {
 
     catch(error) {
 
-        outputBox.value = "Translation Failed";
+        outputBox.value = "❌ Translation failed. Please try again.";
 
-        console.log(error);
+        console.error("Translation error:", error);
+
+    }
+
+    finally {
+
+        translateBtn.disabled = false;
+
+        translateBtn.style.opacity = "1";
 
     }
 }
@@ -41,11 +66,32 @@ function copyText() {
 
     let text = document.getElementById("outputText");
 
-    text.select();
+    if(text.value === "") {
 
-    navigator.clipboard.writeText(text.value);
+        alert("No translated text to copy");
 
-    alert("Copied!");
+        return;
+    }
+
+    navigator.clipboard.writeText(text.value).then(() => {
+
+        const copyBtn = document.querySelector(".buttons button:first-child");
+
+        const originalText = copyBtn.textContent;
+
+        copyBtn.textContent = "✅ Copied!";
+
+        setTimeout(() => {
+
+            copyBtn.textContent = originalText;
+
+        }, 2000);
+
+    }).catch(() => {
+
+        alert("Failed to copy text");
+
+    });
 
 }
 
@@ -66,35 +112,16 @@ function speakText() {
 
     let targetLang = document.getElementById("targetLang").value;
 
-    if(targetLang === "hi") {
+    const langMap = {
+        "hi": "hi-IN",
+        "mr": "mr-IN",
+        "fr": "fr-FR",
+        "es": "es-ES",
+        "de": "de-DE",
+        "en": "en-US"
+    };
 
-        speech.lang = "hi-IN";
-
-    }
-
-    else if(targetLang === "mr") {
-
-        speech.lang = "mr-IN";
-
-    }
-
-    else if(targetLang === "fr") {
-
-        speech.lang = "fr-FR";
-
-    }
-
-    else if(targetLang === "es") {
-
-        speech.lang = "es-ES";
-
-    }
-
-    else {
-
-        speech.lang = "en-US";
-
-    }
+    speech.lang = langMap[targetLang] || "en-US";
 
     speech.rate = 1;
 
@@ -109,5 +136,19 @@ function clearText() {
     document.getElementById("inputText").value = "";
 
     document.getElementById("outputText").value = "";
+
+}
+
+function swapLanguages() {
+
+    let sourceLang = document.getElementById("sourceLang");
+
+    let targetLang = document.getElementById("targetLang");
+
+    let temp = sourceLang.value;
+
+    sourceLang.value = targetLang.value;
+
+    targetLang.value = temp;
 
 }
